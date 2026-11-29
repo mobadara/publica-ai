@@ -74,8 +74,6 @@ def health_status():
 # and a more detailed meal model that includes additional information about the meal.
 class MealBase(BaseModel):
     id: int
-    quantity: int = Field(..., gt=0)
-
 
 class Meal(MealBase):
     name: str = Field(..., min_length=2)
@@ -83,6 +81,9 @@ class Meal(MealBase):
     price: float = Field(..., gt=0)
     category: str
     is_available: bool
+    
+class OrderedMeal(Meal):
+    quantity: int = Field(..., gt=0)
     
 # Define a Pydantic model for the Customer Structure
 class Customer(BaseModel):
@@ -102,7 +103,7 @@ class Order(BaseModel):
     order_id: int
     customer: Customer
     delivery_address: DeliveryAddress
-    items: list[MealBase] = Field(..., min_length=1)
+    items: list[OrderedMeal] = Field(..., min_length=1)
     total_amount: float
     payment_method: str
     status: str
