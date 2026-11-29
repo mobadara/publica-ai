@@ -74,16 +74,16 @@ def health_status():
 # and a more detailed meal model that includes additional information about the meal.
 class MealBase(BaseModel):
     id: int
+    quantity: int = Field(..., gt=0)
 
-class Meal(MealBase):
+
+class Meal(BaseModel):
+    id: int
     name: str = Field(..., min_length=2)
     description: str = Field(..., min_length=1)
     price: float = Field(..., gt=0)
     category: str
     is_available: bool
-    
-class OrderedMeal(Meal):
-    quantity: int = Field(..., gt=0)
     
 # Define a Pydantic model for the Customer Structure
 class Customer(BaseModel):
@@ -103,7 +103,7 @@ class Order(BaseModel):
     order_id: int
     customer: Customer
     delivery_address: DeliveryAddress
-    items: list[OrderedMeal] = Field(..., min_length=1)
+    items: list[MealBase] = Field(..., min_length=1)
     total_amount: float
     payment_method: str
     status: str
@@ -127,8 +127,8 @@ def get_meals(category: str | None = None,
 
 @app.get("/meals/{meal_id}", response_model=Meal)
 def get_meal(meal_id: int):
-    if meal_id in meals:
-        return meals[meal_id]
+    if str(meal_id) in meals:
+        return meals[str(meal_id)]
     raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Meal not found")
 
 
@@ -152,7 +152,7 @@ def delete_meal(meal_id: int):
     if str(meal_id) not in meals:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Meal not found")
     del meals[str(meal_id)]
-    return {"message": "Meal deleted successfully"}
+    return None
 
 
 
@@ -163,7 +163,7 @@ def get_orders(status: str | None = None, customer_email: EmailStr | None = None
     for order in orders.values():
         if status and order["status"] != status:
             continue
-        if customer_email and order["customer"].email != customer_email:
+        if customer_email and order["customer"]["email"] != str(customer_email):
             continue
         filtered_orders.append(order)
     return filtered_orders
@@ -194,4 +194,4 @@ def delete_order(order_id: int):
     if str(order_id) not in orders:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Order not found")
     del orders[str(order_id)]
-    return {"message": "Order deleted successfully"}
+    return None
