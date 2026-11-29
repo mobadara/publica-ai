@@ -1,7 +1,7 @@
 # Food Ordering API, NaijaChop
 # Global data to simulate a database for meals
-meals = [
-    {
+meals = {
+    "1": {
         "id": 1,
         "name": "Jollof Rice",
         "description": "A popular West African dish made with rice, tomatoes, and spices.",
@@ -9,7 +9,7 @@ meals = [
         "category": "Main Course",
         "is_available": True
     },
-    {
+    "2": {
         "id": 2,
         "name": "Fried Plantains",
         "description": "Sweet and ripe plantains fried to perfection.",
@@ -17,7 +17,7 @@ meals = [
         "category": "Side Dish",
         "is_available": True
     },
-    {
+    "3": {
         "id": 3,
         "name": "Egusi Soup",
         "description": "A thick soup made with melon seeds, vegetables, and meat.",
@@ -25,12 +25,12 @@ meals = [
         "category": "Soup",
         "is_available": False
     }
-]             
+}          
 
 
 
 from fastapi import FastAPI
-from pydantic import BaseModel, EmailStr, Field, HTTPException
+from pydantic import BaseModel, EmailStr, Field, HTTPException, status
 
 app = FastAPI(title="Food Ordering API", description="NaijaChop", version="1.0.0")
 
@@ -86,4 +86,33 @@ class Order(BaseModel):
 # Endpoints for meals
 @app.get("/meals", response_model=list[Meal])
 def get_meals():
-    return meals
+    return meals.values()
+
+@app.get("/meals/{meal_id}", response_model=Meal)
+def get_meal(meal_id: int):
+    if meal_id in meals:
+        return meals[meal_id]
+    raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Meal not found")
+
+
+@app.post("/meals", response_model=Meal, status_code=status.HTTP_201_CREATED)
+def create_meal(meal: Meal):
+    if str(meal.id) in meals:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=f"Meal with this ID {meal.id} already exists")
+    meals[str(meal.id)] = meal.model_dump()
+    return meal
+
+@app.put("/meals/{meal_id}", response_model=Meal)
+def update_meal(meal_id: int, meal: Meal):
+    if str(meal_id) not in meals:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Meal not found")
+    meals[str(meal_id)] = meal.model_dump()
+    return meal
+
+
+@app.delete("/meals/{meal_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_meal(meal_id: int):
+    if str(meal_id) not in meals:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Meal not found")
+    del meals[str(meal_id)]
+    return {"message": "Meal deleted successfully"}
