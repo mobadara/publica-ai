@@ -12,6 +12,7 @@ from app.models import Product, User
 from app.schemas import (
     ProductCreate, ProductOut, ProductUpdate,
     UserOut, UserCreate, LoginRequest, TokenResponse,
+    PasswordChangeRequest
 )
 from app.auth import hash_password, verify_password
 
@@ -126,14 +127,17 @@ def login(credentials: LoginRequest, db: Session = Depends(get_db)):
 @app.put("/users/{user_id}/password", response_model=UserOut)
 def update_password(
     user_id: int,
-    new_password: str,
+    password_change: PasswordChangeRequest,
     db: Session = Depends(get_db)
 ):
     user = db.query(User).filter(User.id == user_id).first()
     if user is None:
         raise HTTPException(status_code=404, detail="User not found")
 
-    hashed = hash_password(new_password)
+    if not verify_password(password_change.old_password, user.password_hash):
+        raise HTTPException(status_code=401, detail="Invalid old password")
+
+    hashed = hash_password(password_change.new_password)
     user.password_hash = hashed
 
     db.commit()
