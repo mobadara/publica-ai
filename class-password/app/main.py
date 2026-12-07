@@ -3,7 +3,7 @@
 # This is what main.py should look like at the END of this topic's demo.
 #
 # Run with: uvicorn main:app --reload
-
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi import FastAPI, Depends, HTTPException, status, Response
 from sqlalchemy.orm import Session
 from typing import List, Optional
@@ -18,6 +18,12 @@ from app.auth import hash_password, verify_password
 
 app = FastAPI()
 
+app.add_middleware(
+    CORSMiddleware,
+    allow_credentials=True,
+    allow_origins=["*"],
+    allow_methods=["*"]
+)
 
 def get_db():
     db = SessionLocal()
@@ -143,3 +149,4 @@ def update_password(
     db.commit()
     db.refresh(user)
     return user
+

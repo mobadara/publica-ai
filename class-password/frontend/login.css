@@ -5,7 +5,9 @@
   background: #f2f5fb;
 }
 
-* {
+*,
+*::before,
+*::after {
   box-sizing: border-box;
 }
 
